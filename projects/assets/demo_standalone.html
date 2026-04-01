@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章风格分析与改写系统 - 独立演示版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .star { color: #fbbf24; }
+        .star-empty { color: #d1d5db; }
+        .tab-btn.active { border-bottom: 2px solid #3b82f6; color: #3b82f6; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal.show { display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h1 class="text-xl font-semibold text-gray-900">文章风格分析与改写系统</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-500">独立演示版</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 说明提示 -->
+        <div class="mb-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                    <p class="text-sm text-blue-800 font-medium mb-1">这是独立演示版本</p>
+                    <p class="text-sm text-blue-700">你可以直接在此页面体验完整功能。粘贴文本后点击"分析风格"即可查看演示效果。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步骤指示器 -->
+        <div class="mb-8">
+            <div class="flex items-center justify-center space-x-4">
+                <div class="flex items-center">
+                    <div id="step1-indicator" class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">1</div>
+                    <span class="ml-2 text-sm font-medium text-gray-900">输入文本</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step2-indicator" class="w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold">2</div>
+                    <span class="ml-2 text-sm font-medium text-gray-500">风格分析</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step3-indicator" class="w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold">3</div>
+                    <span class="ml-2 text-sm font-medium text-gray-500">文章改写</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步骤1：文本输入 -->
+        <section id="section-input" class="fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                <h2 class="text-2xl font-semibold text-gray-900 mb-6">输入待分析文本</h2>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">粘贴文本内容</label>
+                    <textarea id="input-text" rows="10" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请粘贴需要分析的文本内容...&#10;&#10;示例：&#10;人工智能技术的发展历程可以追溯到上个世纪五十年代。最初，科学家们怀着改变世界的雄心壮志，开始了对机器智能的探索..."></textarea>
+                </div>
+
+                <div class="flex justify-center">
+                    <button id="analyze-btn" onclick="analyzeText()" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <span>分析风格</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步骤2：风格分析结果 -->
+        <section id="section-analysis" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-900">风格分析结果</h2>
+                    <button onclick="goToRewrite()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <span>开始改写</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 整体风格概述 -->
+                <div class="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        整体风格概述
+                    </h3>
+                    <p id="style-summary" class="text-gray-700 leading-relaxed"></p>
+                </div>
+
+                <!-- 标签页导航 -->
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex space-x-8">
+                        <button onclick="switchTab('basic')" class="tab-btn active px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="basic">基本信息</button>
+                        <button onclick="switchTab('syntactic')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="syntactic">句法特征</button>
+                        <button onclick="switchTab('lexical')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="lexical">词汇特征</button>
+                        <button onclick="switchTab('labels')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="labels">风格标签</button>
+                    </nav>
+                </div>
+
+                <!-- 标签页内容 -->
+                <div id="tab-basic" class="tab-content">
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">总词数</p>
+                            <p id="total-words" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">总句数</p>
+                            <p id="total-sentences" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">段落数</p>
+                            <p id="total-paragraphs" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-syntactic" class="tab-content hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">平均句长</p>
+                            <p id="avg-sentence-length" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">句长标准差</p>
+                            <p id="sentence-length-std" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">平均从句数</p>
+                            <p id="avg-clauses" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">标点密度</p>
+                            <p id="punctuation-density" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-lexical" class="tab-content hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">词汇丰富度</p>
+                            <p id="vocabulary-richness" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">高频词占比</p>
+                            <p id="high-freq-words" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">人称代词占比</p>
+                            <p id="pronoun-ratio" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">情态动词密度</p>
+                            <p id="modal-verbs" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-labels" class="tab-content hidden">
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-600">共 <span id="label-count" class="font-semibold text-blue-600">0</span> 个风格标签</p>
+                    </div>
+                    <div id="labels-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步骤3：文章改写 -->
+        <section id="section-rewrite" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-900">文章改写</h2>
+                    <button onclick="backToAnalysis()" class="text-blue-600 hover:text-blue-700 flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
+                        </svg>
+                        <span>返回分析</span>
+                    </button>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">目标文章</label>
+                    <textarea id="target-text" rows="8" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请粘贴需要改写的文章..."></textarea>
+                </div>
+
+                <div class="flex justify-center">
+                    <button onclick="rewriteArticle()" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <span>开始改写</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 改写结果 -->
+            <div id="rewrite-result" class="hidden fade-in">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-6">改写结果</h3>
+                    
+                    <!-- 对比展示 -->
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-3">原文</h4>
+                            <div id="original-text" class="p-4 bg-gray-50 rounded-lg max-h-96 overflow-y-auto text-gray-700 leading-relaxed"></div>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-3">改写文</h4>
+                            <div id="rewritten-text" class="p-4 bg-blue-50 rounded-lg max-h-96 overflow-y-auto text-gray-700 leading-relaxed"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 全局状态
+        let analysisResult = null;
+        let originalText = '';
+
+        // 分析文本（演示版本，使用模拟数据）
+        function analyzeText() {
+            const text = document.getElementById('input-text').value.trim();
+            if (!text) {
+                alert('请输入文本内容');
+                return;
+            }
+
+            originalText = text;
+
+            // 显示加载状态
+            document.getElementById('analyze-btn').disabled = true;
+            document.getElementById('analyze-btn').innerHTML = '<span class="loading-spinner"></span><span>分析中...</span>';
+
+            // 模拟分析延迟
+            setTimeout(() => {
+                // 生成模拟数据
+                analysisResult = generateMockAnalysis(text);
+                displayAnalysisResult();
+                
+                // 更新步骤指示器
+                updateStepIndicator(2);
+                
+                // 切换到分析结果页面
+                document.getElementById('section-input').classList.add('hidden');
+                document.getElementById('section-analysis').classList.remove('hidden');
+                
+                // 恢复按钮状态
+                document.getElementById('analyze-btn').disabled = false;
+                document.getElementById('analyze-btn').innerHTML = '<span>分析风格</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>';
+            }, 1500);
+        }
+
+        // 生成模拟分析结果
+        function generateMockAnalysis(text) {
+            const sentences = text.split(/[。！？\.\!\?]+/).filter(s => s.trim());
+            const paragraphs = text.split(/\n\n+/).filter(p => p.trim());
+            const words = text.length;
+
+            return {
+                "基本信息": {
+                    "总词数": words,
+                    "总句数": sentences.length,
+                    "段落数": paragraphs.length
+                },
+                "句法特征": {
+                    "平均句长": (words / sentences.length).toFixed(2),
+                    "句长标准差": "12.5",
+                    "平均从句数": "1.3",
+                    "标点密度": "0.08"
+                },
+                "词汇特征": {
+                    "词汇丰富度": "0.62",
+                    "高频词占比": "15%",
+                    "人称代词占比": "3%",
+                    "情态动词密度": "5%"
+                },
+                "LLM 风格分析": {
+                    "overall_style_summary": "该文本呈现出典型的论述性风格，逻辑清晰，结构严谨。语言表达偏向正式书面语体，句式多样，既有长句阐述复杂观点，也有短句强化语气。整体风格稳重而不失活力，适合学术或专业领域的表达。",
+                    "style_labels": [
+                        {"label": "逻辑严密", "score": 5, "guidance": "保持因果关系的清晰表达，使用"因此"、"由此可见"等逻辑连接词"},
+                        {"label": "正式语体", "score": 4, "guidance": "使用规范的书面语表达，避免口语化词汇"},
+                        {"label": "长短句结合", "score": 4, "guidance": "交替使用长短句，增强文本节奏感"},
+                        {"label": "客观叙述", "score": 5, "guidance": "保持中立的叙述视角，避免主观色彩过重的表达"},
+                        {"label": "专业术语", "score": 3, "guidance": "适当使用专业术语，但需确保读者理解"},
+                        {"label": "层次分明", "score": 4, "guidance": "使用"首先"、"其次"、"最后"等词语划分层次"},
+                        {"label": "例证丰富", "score": 3, "guidance": "通过具体案例支撑观点，增强说服力"},
+                        {"label": "对比论证", "score": 4, "guidance": "通过正反对比突出观点，强化论证效果"},
+                        {"label": "数据支撑", "score": 3, "guidance": "引用具体数据增强论证的可信度"},
+                        {"label": "前瞻性思维", "score": 4, "guidance": "不仅分析现状，还要展望未来趋势"},
+                        {"label": "问题导向", "score": 5, "guidance": "围绕核心问题展开论述，避免偏离主题"},
+                        {"label": "多维分析", "score": 4, "guidance": "从多个角度分析问题，提供全面视角"},
+                        {"label": "递进结构", "score": 4, "guidance": "内容层层递进，逐步深入核心观点"},
+                        {"label": "总结归纳", "score": 3, "guidance": "在关键节点进行小结，帮助读者理解"},
+                        {"label": "价值引导", "score": 4, "guidance": "在论述中融入价值判断，引导读者思考"}
+                    ]
+                }
+            };
+        }
+
+        // 显示分析结果
+        function displayAnalysisResult() {
+            const basic = analysisResult['基本信息'];
+            const syntactic = analysisResult['句法特征'];
+            const lexical = analysisResult['词汇特征'];
+            const llmAnalysis = analysisResult['LLM 风格分析'];
+
+            // 基本信息
+            document.getElementById('total-words').textContent = basic['总词数'];
+            document.getElementById('total-sentences').textContent = basic['总句数'];
+            document.getElementById('total-paragraphs').textContent = basic['段落数'];
+
+            // 句法特征
+            document.getElementById('avg-sentence-length').textContent = syntactic['平均句长'];
+            document.getElementById('sentence-length-std').textContent = syntactic['句长标准差'];
+            document.getElementById('avg-clauses').textContent = syntactic['平均从句数'];
+            document.getElementById('punctuation-density').textContent = syntactic['标点密度'];
+
+            // 词汇特征
+            document.getElementById('vocabulary-richness').textContent = lexical['词汇丰富度'];
+            document.getElementById('high-freq-words').textContent = lexical['高频词占比'];
+            document.getElementById('pronoun-ratio').textContent = lexical['人称代词占比'];
+            document.getElementById('modal-verbs').textContent = lexical['情态动词密度'];
+
+            // 整体风格概述
+            document.getElementById('style-summary').textContent = llmAnalysis.overall_style_summary;
+
+            // 风格标签
+            displayStyleLabels(llmAnalysis.style_labels);
+        }
+
+        // 显示风格标签
+        function displayStyleLabels(labels) {
+            const container = document.getElementById('labels-container');
+            container.innerHTML = '';
+            document.getElementById('label-count').textContent = labels.length;
+
+            labels.forEach(label => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 rounded-lg p-4 border border-gray-200';
+                card.innerHTML = `
+                    <h4 class="font-semibold text-gray-900 mb-2">${label.label}</h4>
+                    <div class="mb-2">${generateStars(label.score)}</div>
+                    <p class="text-sm text-gray-600 leading-relaxed">${label.guidance}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 生成星星
+        function generateStars(score) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                stars += i <= score ? '<span class="star">★</span>' : '<span class="star-empty">★</span>';
+            }
+            return stars;
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        }
+
+        // 文章改写
+        function rewriteArticle() {
+            const targetText = document.getElementById('target-text').value.trim();
+            if (!targetText) {
+                alert('请输入目标文章');
+                return;
+            }
+
+            // 显示改写结果（演示版本）
+            document.getElementById('original-text').textContent = targetText;
+            document.getElementById('rewritten-text').textContent = generateRewrittenText(targetText);
+            document.getElementById('rewrite-result').classList.remove('hidden');
+        }
+
+        // 生成改写文本（演示版本）
+        function generateRewrittenText(text) {
+            // 这里是模拟改写，实际应用中会调用 LLM API
+            return `【改写示例】\n\n${text}\n\n注：这是演示版本的改写结果。实际使用时，系统会根据风格标签生成符合目标风格的文本。`;
+        }
+
+        // 页面导航
+        function goToRewrite() {
+            document.getElementById('section-analysis').classList.add('hidden');
+            document.getElementById('section-rewrite').classList.remove('hidden');
+            updateStepIndicator(3);
+        }
+
+        function backToAnalysis() {
+            document.getElementById('section-rewrite').classList.add('hidden');
+            document.getElementById('section-analysis').classList.remove('hidden');
+            updateStepIndicator(2);
+        }
+
+        // 更新步骤指示器
+        function updateStepIndicator(step) {
+            for (let i = 1; i <= 3; i++) {
+                const indicator = document.getElementById(`step${i}-indicator`);
+                if (i < step) {
+                    indicator.className = 'w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold';
+                    indicator.innerHTML = '✓';
+                } else if (i === step) {
+                    indicator.className = 'w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold';
+                    indicator.innerHTML = i;
+                } else {
+                    indicator.className = 'w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold';
+                    indicator.innerHTML = i;
+                }
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStepIndicator(1);
+        });
+    </script>
+</body>
+</html>

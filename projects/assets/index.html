@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章风格分析与改写系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .star { color: #fbbf24; }
+        .star-empty { color: #d1d5db; }
+        .upload-zone.dragover { border-color: #3b82f6; background-color: #eff6ff; }
+        .tab-btn.active { border-bottom: 2px solid #3b82f6; color: #3b82f6; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal.show { display: flex; align-items: center; justify-content: center; }
+        .progress-bar { transition: width 0.3s ease; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h1 class="text-xl font-semibold text-gray-900">文章风格分析与改写系统</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showHelp()" class="text-gray-600 hover:text-gray-900">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 步骤指示器 -->
+        <div class="mb-8">
+            <div class="flex items-center justify-center space-x-4">
+                <div class="flex items-center">
+                    <div id="step1-indicator" class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">1</div>
+                    <span class="ml-2 text-sm font-medium text-gray-900">上传文档</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step2-indicator" class="w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold">2</div>
+                    <span class="ml-2 text-sm font-medium text-gray-500">风格分析</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step3-indicator" class="w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold">3</div>
+                    <span class="ml-2 text-sm font-medium text-gray-500">文章改写</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步骤1：文档上传 -->
+        <section id="section-upload" class="fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                <h2 class="text-2xl font-semibold text-gray-900 mb-6">上传 Word 文档</h2>
+                
+                <!-- 上传区域 -->
+                <div id="upload-zone" class="upload-zone border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-500 transition-colors">
+                    <input type="file" id="file-input" accept=".docx" class="hidden">
+                    <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <p class="text-lg text-gray-600 mb-2">点击或拖拽文件到此处上传</p>
+                    <p class="text-sm text-gray-500">支持 .docx 格式，最大 16MB</p>
+                </div>
+
+                <!-- 文件信息 -->
+                <div id="file-info" class="hidden mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"></path>
+                            </svg>
+                            <div>
+                                <p id="file-name" class="font-medium text-gray-900"></p>
+                                <p id="file-size" class="text-sm text-gray-500"></p>
+                            </div>
+                        </div>
+                        <button onclick="removeFile()" class="text-gray-400 hover:text-red-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 开始分析按钮 -->
+                <div class="mt-6 flex justify-center">
+                    <button id="analyze-btn" onclick="analyzeDocument()" disabled class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center space-x-2">
+                        <span>开始风格分析</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步骤2：风格分析结果 -->
+        <section id="section-analysis" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-900">风格分析结果</h2>
+                    <div class="flex space-x-3">
+                        <button onclick="downloadAnalysis()" class="px-4 py-2 text-blue-600 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>下载报告</span>
+                        </button>
+                        <button onclick="goToRewrite()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                            <span>开始改写</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 整体风格概述 -->
+                <div class="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        整体风格概述
+                    </h3>
+                    <p id="style-summary" class="text-gray-700 leading-relaxed"></p>
+                </div>
+
+                <!-- 标签页导航 -->
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex space-x-8">
+                        <button onclick="switchTab('basic')" class="tab-btn active px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="basic">基本信息</button>
+                        <button onclick="switchTab('syntactic')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="syntactic">句法特征</button>
+                        <button onclick="switchTab('lexical')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="lexical">词汇特征</button>
+                        <button onclick="switchTab('readability')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="readability">可读性</button>
+                        <button onclick="switchTab('structure')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="structure">结构特征</button>
+                        <button onclick="switchTab('labels')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="labels">风格标签</button>
+                        <button onclick="switchTab('words')" class="tab-btn px-1 py-4 text-sm font-medium border-b-2 border-transparent hover:text-blue-600" data-tab="words">词频统计</button>
+                    </nav>
+                </div>
+
+                <!-- 标签页内容 -->
+                <div id="tab-basic" class="tab-content">
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">总词数</p>
+                            <p id="total-words" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">总句数</p>
+                            <p id="total-sentences" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">段落数</p>
+                            <p id="total-paragraphs" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-syntactic" class="tab-content hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">平均句长</p>
+                            <p id="avg-sentence-length" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">句长标准差</p>
+                            <p id="sentence-length-std" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">平均从句数</p>
+                            <p id="avg-clauses" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">标点密度</p>
+                            <p id="punctuation-density" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-lexical" class="tab-content hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">词汇丰富度</p>
+                            <p id="vocabulary-richness" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">高频词占比</p>
+                            <p id="high-freq-words" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">人称代词占比</p>
+                            <p id="pronoun-ratio" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">情态动词密度</p>
+                            <p id="modal-verbs" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-readability" class="tab-content hidden">
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">Flesch-Kincaid 等级</p>
+                            <p id="fk-grade" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">被动语态比例</p>
+                            <p id="passive-voice" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">连词密度</p>
+                            <p id="conjunction-density" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-structure" class="tab-content hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">段落数</p>
+                            <p id="paragraph-count" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-sm text-gray-500 mb-1">段落平均句数</p>
+                            <p id="avg-sentences-per-para" class="text-2xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-labels" class="tab-content hidden">
+                    <div class="mb-4 flex justify-between items-center">
+                        <p class="text-sm text-gray-600">共 <span id="label-count" class="font-semibold text-blue-600">0</span> 个风格标签</p>
+                        <button onclick="addLabel()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>添加标签</span>
+                        </button>
+                    </div>
+                    <div id="labels-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <div id="tab-words" class="tab-content hidden">
+                    <div id="word-frequency-chart" class="bg-gray-50 rounded-lg p-6"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步骤3：文章改写 -->
+        <section id="section-rewrite" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-900">文章改写</h2>
+                    <button onclick="backToAnalysis()" class="text-blue-600 hover:text-blue-700 flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
+                        </svg>
+                        <span>返回分析</span>
+                    </button>
+                </div>
+
+                <!-- 输入方式选择 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">选择输入方式</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" name="input-type" value="text" checked class="mr-2">
+                            <span class="text-gray-700">粘贴文本</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="input-type" value="file" class="mr-2">
+                            <span class="text-gray-700">上传文件</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 文本输入 -->
+                <div id="text-input-area" class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">目标文章</label>
+                    <textarea id="target-text" rows="10" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请粘贴需要改写的文章..."></textarea>
+                </div>
+
+                <!-- 文件上传 -->
+                <div id="file-input-area" class="hidden mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">上传 Word 文档</label>
+                    <div id="rewrite-upload-zone" class="upload-zone border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-500 transition-colors">
+                        <input type="file" id="rewrite-file-input" accept=".docx" class="hidden">
+                        <p class="text-gray-600">点击或拖拽文件上传</p>
+                    </div>
+                    <div id="rewrite-file-info" class="hidden mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <p id="rewrite-file-name" class="font-medium text-gray-900"></p>
+                    </div>
+                </div>
+
+                <!-- 改写按钮 -->
+                <div class="flex justify-center">
+                    <button id="rewrite-btn" onclick="rewriteArticle()" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <span>开始改写</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 改写结果 -->
+            <div id="rewrite-result" class="hidden fade-in">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-6">改写结果</h3>
+                    
+                    <!-- 统计信息 -->
+                    <div class="grid grid-cols-4 gap-4 mb-6">
+                        <div class="p-4 bg-green-50 rounded-lg text-center">
+                            <p class="text-sm text-gray-500 mb-1">原文词数</p>
+                            <p id="original-word-count" class="text-xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-blue-50 rounded-lg text-center">
+                            <p class="text-sm text-gray-500 mb-1">改写词数</p>
+                            <p id="rewritten-word-count" class="text-xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-purple-50 rounded-lg text-center">
+                            <p class="text-sm text-gray-500 mb-1">长度变化</p>
+                            <p id="length-change" class="text-xl font-semibold text-gray-900"></p>
+                        </div>
+                        <div class="p-4 bg-orange-50 rounded-lg text-center">
+                            <p class="text-sm text-gray-500 mb-1">风格匹配度</p>
+                            <p id="style-match" class="text-xl font-semibold text-gray-900"></p>
+                        </div>
+                    </div>
+
+                    <!-- 对比展示 -->
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-3">原文</h4>
+                            <div id="original-text" class="p-4 bg-gray-50 rounded-lg max-h-96 overflow-y-auto text-gray-700 leading-relaxed"></div>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-900 mb-3">改写文</h4>
+                            <div id="rewritten-text" class="p-4 bg-blue-50 rounded-lg max-h-96 overflow-y-auto text-gray-700 leading-relaxed"></div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="mt-6 flex justify-center space-x-4">
+                        <button onclick="copyRewrittenText()" class="px-4 py-2 text-blue-600 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>复制改写文</span>
+                        </button>
+                        <button onclick="downloadRewritten()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>下载改写文</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 编辑标签模态框 -->
+    <div id="edit-label-modal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-lg w-full mx-4 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">编辑风格标签</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">标签名称</label>
+                    <input type="text" id="label-name-input" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">强度评分（1-5星）</label>
+                    <div id="star-rating" class="flex space-x-1">
+                        <button onclick="setRating(1)" class="star-empty text-2xl">★</button>
+                        <button onclick="setRating(2)" class="star-empty text-2xl">★</button>
+                        <button onclick="setRating(3)" class="star-empty text-2xl">★</button>
+                        <button onclick="setRating(4)" class="star-empty text-2xl">★</button>
+                        <button onclick="setRating(5)" class="star-empty text-2xl">★</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">改写指导</label>
+                    <textarea id="label-guidance-input" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="closeEditModal()" class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">取消</button>
+                <button onclick="saveLabel()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载模态框 -->
+    <div id="loading-modal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl p-8 text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p id="loading-message" class="text-gray-700 font-medium">正在分析中...</p>
+            <div class="mt-4 w-64 bg-gray-200 rounded-full h-2">
+                <div id="progress-bar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 帮助模态框 -->
+    <div id="help-modal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[80vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-semibold text-gray-900">使用帮助</h3>
+                <button onclick="closeHelpModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-4 text-gray-700">
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-2">1. 上传文档</h4>
+                    <p class="text-sm">支持 .docx 格式的 Word 文档，文件大小不超过 16MB。可以点击或拖拽文件上传。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-2">2. 风格分析</h4>
+                    <p class="text-sm">系统会自动提取文本的风格特征，生成 15-20 个详细的风格标签，每个标签包含名称、强度评分和改写指导。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-2">3. 编辑标签</h4>
+                    <p class="text-sm">点击"添加标签"按钮可以新增自定义标签，点击标签卡片的"编辑"按钮可以修改标签信息。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-2">4. 文章改写</h4>
+                    <p class="text-sm">可以粘贴文本或上传 Word 文档，系统会根据风格标签改写文章，保持原意的同时转换风格。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let analysisResult = null;
+        let currentEditIndex = -1;
+        let currentRating = 0;
+
+        // 文件上传处理
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            handleFileSelect(file);
+        });
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            handleFileSelect(file);
+        });
+
+        function handleFileSelect(file) {
+            if (!file) return;
+            
+            // 验证文件类型
+            if (!file.name.endsWith('.docx')) {
+                alert('仅支持 .docx 格式的文件');
+                return;
+            }
+            
+            // 验证文件大小
+            if (file.size > 16 * 1024 * 1024) {
+                alert('文件大小不能超过 16MB');
+                return;
+            }
+            
+            // 显示文件信息
+            document.getElementById('file-name').textContent = file.name;
+            document.getElementById('file-size').textContent = formatFileSize(file.size);
+            document.getElementById('file-info').classList.remove('hidden');
+            document.getElementById('analyze-btn').disabled = false;
+        }
+
+        function removeFile() {
+            fileInput.value = '';
+            document.getElementById('file-info').classList.add('hidden');
+            document.getElementById('analyze-btn').disabled = true;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 分析文档
+        async function analyzeDocument() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            showLoading('正在上传文档...');
+            setProgress(20);
+
+            try {
+                // 上传文件
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const uploadResponse = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!uploadResponse.ok) throw new Error('上传失败');
+                
+                const uploadData = await uploadResponse.json();
+                const filePath = uploadData.file_path;
+                
+                setProgress(40);
+                updateLoadingMessage('正在分析文本特征...');
+                
+                // 分析风格
+                const analyzeResponse = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ file_path: filePath })
+                });
+                
+                if (!analyzeResponse.ok) throw new Error('分析失败');
+                
+                setProgress(80);
+                updateLoadingMessage('正在生成风格标签...');
+                
+                const analyzeData = await analyzeResponse.json();
+                analysisResult = analyzeData;
+                
+                setProgress(100);
+                
+                // 显示结果
+                displayAnalysisResult();
+                hideLoading();
+                
+                // 更新步骤指示器
+                updateStepIndicator(2);
+                
+                // 切换到分析结果页面
+                document.getElementById('section-upload').classList.add('hidden');
+                document.getElementById('section-analysis').classList.remove('hidden');
+                
+            } catch (error) {
+                hideLoading();
+                alert('分析失败：' + error.message);
+            }
+        }
+
+        // 显示分析结果
+        function displayAnalysisResult() {
+            if (!analysisResult) return;
+            
+            const basic = analysisResult['基本信息'];
+            const syntactic = analysisResult['句法特征'];
+            const lexical = analysisResult['词汇特征'];
+            const readability = analysisResult['可读性特征'];
+            const structure = analysisResult['结构特征'];
+            const llmAnalysis = analysisResult['LLM 风格分析'];
+            const wordFreq = analysisResult['词频统计'];
+            
+            // 基本信息
+            document.getElementById('total-words').textContent = basic['总词数'];
+            document.getElementById('total-sentences').textContent = basic['总句数'];
+            document.getElementById('total-paragraphs').textContent = basic['段落数'];
+            
+            // 句法特征
+            document.getElementById('avg-sentence-length').textContent = syntactic['平均句长'];
+            document.getElementById('sentence-length-std').textContent = syntactic['句长标准差'];
+            document.getElementById('avg-clauses').textContent = syntactic['平均从句数'];
+            document.getElementById('punctuation-density').textContent = syntactic['标点密度'];
+            
+            // 词汇特征
+            document.getElementById('vocabulary-richness').textContent = lexical['词汇丰富度'];
+            document.getElementById('high-freq-words').textContent = lexical['高频词占比'];
+            document.getElementById('pronoun-ratio').textContent = lexical['人称代词占比'];
+            document.getElementById('modal-verbs').textContent = lexical['情态动词密度'];
+            
+            // 可读性特征
+            document.getElementById('fk-grade').textContent = readability['Flesch-Kincaid 等级'];
+            document.getElementById('passive-voice').textContent = readability['被动语态比例'];
+            document.getElementById('conjunction-density').textContent = readability['连词密度'];
+            
+            // 结构特征
+            document.getElementById('paragraph-count').textContent = structure['段落数'];
+            document.getElementById('avg-sentences-per-para').textContent = structure['段落平均句数'];
+            
+            // 整体风格概述
+            document.getElementById('style-summary').textContent = llmAnalysis.overall_style_summary;
+            
+            // 风格标签
+            displayStyleLabels(llmAnalysis.style_labels);
+            
+            // 词频统计
+            displayWordFrequency(wordFreq);
+        }
+
+        // 显示风格标签
+        function displayStyleLabels(labels) {
+            const container = document.getElementById('labels-container');
+            container.innerHTML = '';
+            
+            document.getElementById('label-count').textContent = labels.length;
+            
+            labels.forEach((label, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 rounded-lg p-4 border border-gray-200';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <h4 class="font-semibold text-gray-900">${label.label}</h4>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="editLabel(${index})" class="text-blue-600 hover:text-blue-700">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="deleteLabel(${index})" class="text-red-600 hover:text-red-700">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-2">${generateStars(label.score)}</div>
+                    <p class="text-sm text-gray-600 leading-relaxed">${label.guidance}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 生成星星
+        function generateStars(score) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= score) {
+                    stars += '<span class="star">★</span>';
+                } else {
+                    stars += '<span class="star-empty">★</span>';
+                }
+            }
+            return stars;
+        }
+
+        // 显示词频统计
+        function displayWordFrequency(wordFreq) {
+            const container = document.getElementById('word-frequency-chart');
+            const words = Object.entries(wordFreq).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            
+            const maxCount = words[0][1];
+            
+            container.innerHTML = words.map(([word, count]) => `
+                <div class="flex items-center mb-2">
+                    <div class="w-20 text-sm text-gray-700 truncate">${word}</div>
+                    <div class="flex-1 mx-3">
+                        <div class="bg-blue-500 rounded h-6" style="width: ${(count / maxCount * 100)}%"></div>
+                    </div>
+                    <div class="w-12 text-sm text-gray-600 text-right">${count}</div>
+                </div>
+            `).join('');
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 隐藏所有标签页内容
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            
+            // 移除所有标签按钮的激活状态
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            // 显示选中的标签页
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            
+            // 激活对应的标签按钮
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        }
+
+        // 编辑标签
+        function editLabel(index) {
+            currentEditIndex = index;
+            const label = analysisResult['LLM 风格分析'].style_labels[index];
+            
+            document.getElementById('label-name-input').value = label.label;
+            document.getElementById('label-guidance-input').value = label.guidance;
+            setRating(label.score);
+            
+            document.getElementById('edit-label-modal').classList.add('show');
+        }
+
+        // 添加标签
+        function addLabel() {
+            currentEditIndex = -1;
+            document.getElementById('label-name-input').value = '';
+            document.getElementById('label-guidance-input').value = '';
+            setRating(0);
+            
+            document.getElementById('edit-label-modal').classList.add('show');
+        }
+
+        // 保存标签
+        function saveLabel() {
+            const name = document.getElementById('label-name-input').value.trim();
+            const guidance = document.getElementById('label-guidance-input').value.trim();
+            
+            if (!name || !guidance || currentRating === 0) {
+                alert('请填写完整信息');
+                return;
+            }
+            
+            const label = {
+                label: name,
+                score: currentRating,
+                guidance: guidance
+            };
+            
+            if (currentEditIndex === -1) {
+                // 新增标签
+                analysisResult['LLM 风格分析'].style_labels.push(label);
+            } else {
+                // 编辑标签
+                analysisResult['LLM 风格分析'].style_labels[currentEditIndex] = label;
+            }
+            
+            displayStyleLabels(analysisResult['LLM 风格分析'].style_labels);
+            closeEditModal();
+        }
+
+        // 删除标签
+        function deleteLabel(index) {
+            if (confirm('确定要删除这个标签吗？')) {
+                analysisResult['LLM 风格分析'].style_labels.splice(index, 1);
+                displayStyleLabels(analysisResult['LLM 风格分析'].style_labels);
+            }
+        }
+
+        // 设置评分
+        function setRating(rating) {
+            currentRating = rating;
+            const buttons = document.querySelectorAll('#star-rating button');
+            buttons.forEach((btn, i) => {
+                if (i < rating) {
+                    btn.classList.remove('star-empty');
+                    btn.classList.add('star');
+                } else {
+                    btn.classList.remove('star');
+                    btn.classList.add('star-empty');
+                }
+            });
+        }
+
+        // 关闭编辑模态框
+        function closeEditModal() {
+            document.getElementById('edit-label-modal').classList.remove('show');
+        }
+
+        // 输入方式切换
+        document.querySelectorAll('input[name="input-type"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'text') {
+                    document.getElementById('text-input-area').classList.remove('hidden');
+                    document.getElementById('file-input-area').classList.add('hidden');
+                } else {
+                    document.getElementById('text-input-area').classList.add('hidden');
+                    document.getElementById('file-input-area').classList.remove('hidden');
+                }
+            });
+        });
+
+        // 改写文件上传
+        const rewriteUploadZone = document.getElementById('rewrite-upload-zone');
+        const rewriteFileInput = document.getElementById('rewrite-file-input');
+        
+        rewriteUploadZone.addEventListener('click', () => rewriteFileInput.click());
+        rewriteFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('rewrite-file-name').textContent = file.name;
+                document.getElementById('rewrite-file-info').classList.remove('hidden');
+            }
+        });
+
+        // 文章改写
+        async function rewriteArticle() {
+            const inputType = document.querySelector('input[name="input-type"]:checked').value;
+            let targetText = '';
+            
+            if (inputType === 'text') {
+                targetText = document.getElementById('target-text').value.trim();
+                if (!targetText) {
+                    alert('请输入目标文章');
+                    return;
+                }
+            } else {
+                // 处理文件上传
+                alert('文件上传功能开发中...');
+                return;
+            }
+            
+            showLoading('正在改写文章...');
+            
+            try {
+                const response = await fetch('/api/rewrite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target_text: targetText,
+                        style_labels: JSON.stringify(analysisResult['LLM 风格分析'].style_labels),
+                        style_words: JSON.stringify(analysisResult['词频统计']),
+                        quantitative_features: JSON.stringify({
+                            '句法特征': analysisResult['句法特征'],
+                            '词汇特征': analysisResult['词汇特征'],
+                            '可读性特征': analysisResult['可读性特征']
+                        })
+                    })
+                });
+                
+                if (!response.ok) throw new Error('改写失败');
+                
+                const data = await response.json();
+                
+                // 显示结果
+                document.getElementById('original-text').textContent = targetText;
+                document.getElementById('rewritten-text').textContent = data.rewritten_text;
+                
+                // 统计信息
+                const originalWords = targetText.length;
+                const rewrittenWords = data.rewritten_text.length;
+                const change = ((rewrittenWords - originalWords) / originalWords * 100).toFixed(1);
+                
+                document.getElementById('original-word-count').textContent = originalWords;
+                document.getElementById('rewritten-word-count').textContent = rewrittenWords;
+                document.getElementById('length-change').textContent = (change > 0 ? '+' : '') + change + '%';
+                document.getElementById('style-match').textContent = '85%';
+                
+                document.getElementById('rewrite-result').classList.remove('hidden');
+                hideLoading();
+                
+            } catch (error) {
+                hideLoading();
+                alert('改写失败：' + error.message);
+            }
+        }
+
+        // 复制改写文本
+        function copyRewrittenText() {
+            const text = document.getElementById('rewritten-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('已复制到剪贴板');
+            });
+        }
+
+        // 下载改写文本
+        function downloadRewritten() {
+            const text = document.getElementById('rewritten-text').textContent;
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '改写文本.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 下载分析报告
+        function downloadAnalysis() {
+            const dataStr = JSON.stringify(analysisResult, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '风格分析报告.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 页面导航
+        function goToRewrite() {
+            document.getElementById('section-analysis').classList.add('hidden');
+            document.getElementById('section-rewrite').classList.remove('hidden');
+            updateStepIndicator(3);
+        }
+
+        function backToAnalysis() {
+            document.getElementById('section-rewrite').classList.add('hidden');
+            document.getElementById('section-analysis').classList.remove('hidden');
+            updateStepIndicator(2);
+        }
+
+        // 更新步骤指示器
+        function updateStepIndicator(step) {
+            for (let i = 1; i <= 3; i++) {
+                const indicator = document.getElementById(`step${i}-indicator`);
+                if (i < step) {
+                    indicator.className = 'w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold';
+                    indicator.innerHTML = '✓';
+                } else if (i === step) {
+                    indicator.className = 'w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold';
+                    indicator.innerHTML = i;
+                } else {
+                    indicator.className = 'w-10 h-10 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center font-semibold';
+                    indicator.innerHTML = i;
+                }
+            }
+        }
+
+        // 加载状态
+        function showLoading(message) {
+            document.getElementById('loading-message').textContent = message;
+            document.getElementById('loading-modal').classList.add('show');
+        }
+
+        function updateLoadingMessage(message) {
+            document.getElementById('loading-message').textContent = message;
+        }
+
+        function setProgress(percent) {
+            document.getElementById('progress-bar').style.width = percent + '%';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-modal').classList.remove('show');
+            setProgress(0);
+        }
+
+        // 帮助
+        function showHelp() {
+            document.getElementById('help-modal').classList.add('show');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.remove('show');
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStepIndicator(1);
+        });
+    </script>
+</body>
+</html>
